@@ -398,7 +398,7 @@ class DotClustermapPlotter(ClusterMapPlotter):
 			if not self.smin is None: #s is a dataframe, perform standard normalization.
 				# scale to [0,1], then s * (max_size - min_size) + min_size
 				delta=self.smax-self.smin
-				self.kwargs["s"]=self.kwargs["s"].applymap(lambda x:(x-self.smin)/delta)
+				self.kwargs["s"]=(self.kwargs["s"]-self.smin)/delta
 
 		# c
 		if not self.c is None:

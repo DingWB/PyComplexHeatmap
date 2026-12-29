@@ -223,7 +223,7 @@ class oncoPrintPlotter(ClusterMapPlotter):
 		data2d = data.assign(
 			VALUE=data.loc[:, self.values].apply(lambda x: x.tolist(), axis=1)
 		).pivot(index=self.y, columns=self.x, values="VALUE")
-		df_sum = data2d.applymap(np.sum)
+		df_sum = data2d.apply(lambda col: col.map(np.sum))
 		if self.remove_empty_rows:
 			data2d = data2d.loc[df_sum.sum(axis=1) > 0]
 		if self.remove_empty_cols:
@@ -236,7 +236,7 @@ class oncoPrintPlotter(ClusterMapPlotter):
 		self.col_vc.columns = self.values
 		# fillna
 		na_value=[0] * len(self.values)
-		data2d=data2d.applymap(lambda x:na_value if not isinstance(x,list) else x)
+		data2d=data2d.apply(lambda col: col.map(lambda x:na_value if not isinstance(x,list) else x))
 		if self.colors is None:
 			self.colors = [get_colormap(self.cmap)(i) for i in range(len(self.values))]
 		self.color_dict = {}
@@ -253,7 +253,7 @@ class oncoPrintPlotter(ClusterMapPlotter):
 			]
 			return None
 		elif isinstance(self.row_split, int) and self.row_cluster:
-			self.calculate_row_dendrograms(self.data2d.applymap(lambda x: np.sum(x)))
+			self.calculate_row_dendrograms(self.data2d.apply(lambda col: col.map(np.sum)))
 			self.row_clusters = (
 				pd.Series(
 					hierarchy.fcluster(
@@ -337,7 +337,7 @@ class oncoPrintPlotter(ClusterMapPlotter):
 			self.col_order = [col_order]  # self.data2d.iloc[:, xind].columns.tolist()
 			return None
 		if isinstance(self.col_split, int) and self.col_cluster:
-			self.calculate_col_dendrograms(self.data2d.applymap(lambda x: np.sum(x)))
+			self.calculate_col_dendrograms(self.data2d.apply(lambda col: col.map(np.sum)))
 			self.col_clusters = (
 				pd.Series(
 					hierarchy.fcluster(
