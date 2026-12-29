@@ -312,7 +312,7 @@ class oncoPrintPlotter(ClusterMapPlotter):
 		data is a dataframe, row_order is a list ([[],[]]).
 		"""
 		nrows = data.shape[0]
-		row_orders = list(np.array(row_order).flatten())
+		row_orders = [row for rows in row_order for row in rows]  # groups differ in size
 		# https://gist.github.com/armish/564a65ab874a770e2c26
 		col_order = (
 			data.apply(
