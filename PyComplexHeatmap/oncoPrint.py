@@ -309,25 +309,13 @@ class oncoPrintPlotter(ClusterMapPlotter):
 
 	def get_samples_order(self, data, row_order):
 		"""
-		data is a dataframe, row_order is a list ([[],[]]).
+		Sort samples by whether they are altered in each row, first row first.
+		data is a dataframe, row_order is a list of row groups ([[],[]]).
 		"""
-		nrows = data.shape[0]
-		row_orders = list(np.array(row_order).flatten())
-		# https://gist.github.com/armish/564a65ab874a770e2c26
-		col_order = (
-			data.apply(
-				lambda x: x.apply(
-					lambda y: 0
-					if np.sum(y) == 0
-					else 2 ** (nrows - row_orders.index(x.name) - 1)
-				),
-				axis=1,
-			)
-			.sum()
-			.sort_values(ascending=False)
-			.index.tolist()
-		)
-		return col_order
+		rows = [row for group in row_order for row in group]
+		altered = data.loc[rows].apply(lambda col: col.map(np.sum)).to_numpy() != 0
+		# np.lexsort treats the last key as the primary one, so reverse the rows
+		return data.columns[np.lexsort(~altered[::-1])].tolist()
 
 	def _reorder_cols(self):
 		if self.verbose >= 1:
