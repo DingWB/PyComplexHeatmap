@@ -8,6 +8,7 @@ import matplotlib.pylab as plt
 from .utils import mm2inch
 from .utils import (
 	_calculate_luminance,
+	_is_text_dtype,
 	cluster_labels,
 	plot_legend_list,
 	define_cmap,
@@ -161,7 +162,7 @@ class AnnotationBase:
 	def _check_cmap(self, cmap):
 		if cmap == "auto":
 			col = self.df.columns.tolist()[0]
-			if self.df.dtypes[col] == object:
+			if _is_text_dtype(self.df.dtypes[col]):
 				if self.df[col].nunique() <= 10:
 					self.cmap = "Set1"
 				elif self.df[col].nunique() <= 20:
@@ -191,7 +192,7 @@ class AnnotationBase:
 	def _calculate_colors(self):  # add self.color_dict (each col is a dict)
 		self.color_dict = {}
 		col = self.df.columns.tolist()[0]
-		if get_colormap(self.cmap).N < 256 or self.df.dtypes[col] == object:
+		if get_colormap(self.cmap).N < 256 or _is_text_dtype(self.df.dtypes[col]):
 			cc_list = (
 				self.df[col].value_counts().index.tolist()
 			)  # sorted by value counts
@@ -550,7 +551,7 @@ class anno_label(AnnotationBase):
 	def _calculate_colors(self):  # add self.color_dict (each col is a dict)
 		self.color_dict = {}
 		col = self.df.columns.tolist()[0]
-		if get_colormap(self.cmap).N < 256 or self.df.dtypes[col] == object:
+		if get_colormap(self.cmap).N < 256 or _is_text_dtype(self.df.dtypes[col]):
 			cc_list = (
 				self.df[col].value_counts().index.tolist()
 			)  # sorted by value counts
@@ -1760,7 +1761,7 @@ class HeatmapAnnotation:
 		self.cmap = {}
 		if cmap == "auto":
 			for col in self.df.columns:
-				if self.df.dtypes[col] in [object,'category']:
+				if _is_text_dtype(self.df.dtypes[col]) or self.df.dtypes[col] == 'category':
 					if self.df[col].nunique() <= 10:
 						self.cmap[col] = "Set1"
 					elif self.df[col].nunique() <= 20:

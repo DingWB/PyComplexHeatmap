@@ -45,6 +45,11 @@ def get_colormap(cmap):
 		return plt.get_cmap(cmap)  # matplotlib <=3.4.3?
 
 
+def _is_text_dtype(dtype):
+	# pandas 3 infers strings as StringDtype instead of object
+	return dtype == object or isinstance(dtype, pd.StringDtype)
+
+
 def _check_mask(data, mask):
 	"""
 		Ensure that data and mask are compatible and add missing values and infinite values.
@@ -128,7 +133,7 @@ def define_cmap(
 		else:
 			cmap = "exp1"
 	if isinstance(cmap, str):
-		cmap1 = matplotlib.cm.get_cmap(cmap).copy()
+		cmap1 = plt.get_cmap(cmap).copy()
 	elif isinstance(cmap, list):
 		cmap1 = matplotlib.colors.ListedColormap(cmap)
 	else:

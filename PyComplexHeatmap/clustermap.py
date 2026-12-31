@@ -818,10 +818,12 @@ class DendrogramPlotter(object):
 		self.metric = metric
 		self.method = method
 		self.dendrogram_kws = dendrogram_kws if not dendrogram_kws is None else {}
-		if linkage is None:
-			self.linkage = self.calculated_linkage
-		else:
+		if not linkage is None:
 			self.linkage = linkage
+		elif self.shape[0] > 1:
+			self.linkage = self.calculated_linkage
+		else:  # scipy can not calculate linkage for only 1 row or col
+			self.linkage = np.empty((0, 4))
 		if not sizes is None:  # used to create dendrogram tree for cluster_between_groups
 			self.sizes = {idx: s for idx, s in zip(self.data.index.tolist(), sizes)}
 		else:

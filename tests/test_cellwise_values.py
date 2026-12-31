@@ -1,13 +1,23 @@
 import unittest
+from unittest import mock
 
 import matplotlib
 
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
-from PyComplexHeatmap import DotClustermapPlotter, oncoPrintPlotter
+from PyComplexHeatmap import (
+    ClusterMapPlotter,
+    DotClustermapPlotter,
+    HeatmapAnnotation,
+    anno_label,
+    anno_simple,
+    oncoPrintPlotter,
+)
+from PyComplexHeatmap.clustermap import DendrogramPlotter
 
 
 class CellwiseValuesTest(unittest.TestCase):
@@ -127,6 +137,78 @@ class CellwiseValuesTest(unittest.TestCase):
         self.assertAlmostEqual(sizes.loc["g0", "s0"], 0)
         self.assertAlmostEqual(sizes.loc["g2", "s3"], 1)
         self.assertAlmostEqual(sizes.loc["g1", "s0"], 1 / 11)
+
+    def test_dot_sizes_accept_nullable_dtype(self):
+        data = pd.DataFrame(
+            [(f"g{i}", f"s{j}", 1.0 * i, i + j) for i in range(3) for j in range(4)],
+            columns=["Gene", "Sample", "Value", "Size"],
+        ).astype({"Size": "Int64"})
+        plotter = DotClustermapPlotter(
+            data=data, x="Sample", y="Gene", value="Value", s="Size"
+        )
+
+        self.assertTrue((plotter.kwargs["s"].dtypes == float).all())
+
+    def test_dots_with_the_same_size_are_drawn(self):
+        for size in (5, 0):
+            with self.subTest(size=size):
+                data = pd.DataFrame(
+                    [(f"g{i}", f"s{j}", i + j, size) for i in range(3) for j in range(4)],
+                    columns=["Gene", "Sample", "Value", "Size"],
+                )
+                plotter = DotClustermapPlotter(
+                    data=data, x="Sample", y="Gene", value="Value", s="Size"
+                )
+
+                dots = plotter.heatmap_axes[0, 0].collections[0]
+                np.testing.assert_allclose(dots.get_sizes(), plotter.max_s)
+                markers = plotter.legend_dict["Size (dot)"][0][0]
+                self.assertEqual([float(label) for label in markers], [size])
+
+    def test_split_group_with_one_member(self):
+        # g3 and s4 are far away from the others and form their own groups.
+        data = pd.DataFrame(
+            np.random.default_rng(0).random((4, 5)),
+            index=[f"g{i}" for i in range(4)],
+            columns=[f"s{j}" for j in range(5)],
+        )
+        data.loc["g3"] += 100
+        data["s4"] += 1000
+        with mock.patch.object(
+            DendrogramPlotter, "_calculate_linkage_fastcluster", side_effect=ImportError
+        ):
+            plotter = ClusterMapPlotter(
+                data=data,
+                row_split=2,
+                col_split=2,
+                row_cluster_metric="euclidean",
+                col_cluster_metric="euclidean",
+                row_dendrogram=True,
+                col_dendrogram=True,
+            )
+
+        self.assertIn(["g3"], plotter.row_order)
+        self.assertIn(["s4"], plotter.col_order)
+
+    def test_annotations_accept_string_dtype(self):
+        samples = [f"s{j}" for j in range(4)]
+        # Strings have this dtype by default since pandas 3.
+        group = pd.Series(["A", "A", "B", None], index=samples, dtype="string")
+        data = pd.DataFrame(np.arange(8).reshape(2, 4) % 3, columns=samples)
+        annotations = {
+            "df": lambda: HeatmapAnnotation(df=group.to_frame("Group"), axis=1),
+            "anno": lambda: HeatmapAnnotation(
+                Group=anno_simple(group), Label=anno_label(group), axis=1
+            ),
+        }
+        for name, annotation in annotations.items():
+            with self.subTest(name):
+                plotter = ClusterMapPlotter(
+                    data=data, top_annotation=annotation(), col_cluster=False
+                )
+
+                colors = plotter.top_annotation.annotations[0].color_dict
+                self.assertEqual(set(colors), {"A", "B"})
 
 
 if __name__ == "__main__":

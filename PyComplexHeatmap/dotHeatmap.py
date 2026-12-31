@@ -398,7 +398,10 @@ class DotClustermapPlotter(ClusterMapPlotter):
 			if not self.smin is None: #s is a dataframe, perform standard normalization.
 				# scale to [0,1], then s * (max_size - min_size) + min_size
 				delta=self.smax-self.smin
-				self.kwargs["s"]=(self.kwargs["s"]-self.smin)/delta
+				# matplotlib does not accept nullable dtypes, such as Float64
+				s=self.kwargs["s"].astype(float)
+				# all dots have the max size if all values are the same, see scale
+				self.kwargs["s"]=(s-self.smin)/delta if delta != 0 else s*0+1
 
 		# c
 		if not self.c is None:
@@ -643,7 +646,7 @@ class DotClustermapPlotter(ClusterMapPlotter):
 				# 	k = str(round(f * self.smax, 2))
 				# 	markers1[k] = self.dot_legend_marker
 				# 	ms[k] = f  * np.sqrt(max_s) * self.alpha
-				for ratio in np.linspace(1,smin / smax,5):
+				for ratio in np.linspace(1,smin / smax if smin != smax else 1,5):
 					k = str(round(ratio * smax, 2))
 					markers1[k] = self.dot_legend_marker
 					ms[k] = ratio  * np.sqrt(max_s) * self.alpha
